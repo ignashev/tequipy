@@ -1,0 +1,20 @@
+{
+  "channels": [
+    {"id": "C001", "name": "general", "is_member": true, "topic": "General discussion"},
+    {"id": "C002", "name": "engineering", "is_member": true, "topic": "Engineering team"},
+    {"id": "C003", "name": "backend-team", "is_member": true, "topic": "Backend developers"}
+  ],
+  "messages": [
+    {"ts": "1714000001.000000", "channel": "C001", "channel_name": "general", "user": "alice", "text": "Good morning team!"},
+    {"ts": "1714000002.000000", "channel": "C002", "channel_name": "engineering", "user": "bob", "text": "PR #41 is ready for review."},
+    {"ts": "1714000003.000000", "channel": "C002", "channel_name": "engineering", "user": "alice", "text": "Deploy v2.4.0 completed successfully."},
+    {"ts": "1714000004.000000", "channel": "C003", "channel_name": "backend-team", "user": "charlie", "text": "Database migration done."},
+    {"ts": "1714000005.000000", "channel": "C001", "channel_name": "general", "user": "bot", "text": "Reminder: sprint review at 3 PM."}
+  ],
+  "users": {
+    "alice": {"id": "U001", "name": "alice", "real_name": "Alice Smith", "email": "alice@example.com"},
+    "bob": {"id": "U002", "name": "bob", "real_name": "Bob Jones", "email": "bob@example.com"},
+    "charlie": {"id": "U003", "name": "charlie", "real_name": "Charlie Brown", "email": "charlie@example.com"},
+    "bot": {"id": "U004", "name": "bot", "real_name": "Agent Bot", "email": "bot@example.com"}
+  }
+}

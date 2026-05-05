@@ -1,0 +1,62 @@
+{
+  "inbox": [
+    {
+      "id": "MSG001",
+      "thread_id": "THR001",
+      "from": "alice@example.com",
+      "to": ["bot@example.com"],
+      "subject": "Meeting notes from sprint review",
+      "body": "Hi, please find attached the notes from yesterday's sprint review.",
+      "date": "2026-05-04T16:00:00",
+      "read": false,
+      "labels": ["inbox"]
+    },
+    {
+      "id": "MSG002",
+      "thread_id": "THR002",
+      "from": "noreply@github.com",
+      "to": ["bot@example.com"],
+      "subject": "PR #41 merged",
+      "body": "Pull request #41 'Add rate limiting' has been merged into main.",
+      "date": "2026-05-04T14:30:00",
+      "read": true,
+      "labels": ["inbox", "github"]
+    },
+    {
+      "id": "MSG003",
+      "thread_id": "THR001",
+      "from": "bot@example.com",
+      "to": ["alice@example.com"],
+      "subject": "Re: Meeting notes from sprint review",
+      "body": "Thanks Alice, I will review and follow up.",
+      "date": "2026-05-04T16:30:00",
+      "read": true,
+      "labels": ["sent"]
+    },
+    {
+      "id": "MSG004",
+      "thread_id": "THR003",
+      "from": "charlie@example.com",
+      "to": ["bot@example.com"],
+      "subject": "Question about database migration",
+      "body": "Hey, can you review the migration script I pushed?",
+      "date": "2026-05-03T11:00:00",
+      "read": false,
+      "labels": ["inbox"]
+    },
+    {
+      "id": "MSG005",
+      "thread_id": "THR004",
+      "from": "hr@example.com",
+      "to": ["bot@example.com"],
+      "subject": "Annual review reminder",
+      "body": "Your annual review is scheduled for next week. Please complete self-assessment.",
+      "date": "2026-05-02T09:00:00",
+      "read": false,
+      "labels": ["inbox"]
+    }
+  ],
+  "sent": [],
+  "next_id": 6,
+  "next_thread_id": 5
+}

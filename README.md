@@ -1,0 +1,255 @@
+# Tequipy AI Agent
+
+Tequipy is a workplace AI assistant built on a custom ReAct (Reason + Act) loop backed by a local LLM served by **LM Studio** (OpenAI-compatible API). It integrates four mock workplace services — Slack, Google Calendar, Jira, and Gmail — exposing 16 tools the model can call to complete natural-language tasks. All service backends are stateful Python mock classes with JSON file persistence, so no external API keys or network connectivity are required beyond a locally running LM Studio instance.
+
+---
+
+## Requirements
+
+- Python 3.10 or later
+- pip
+- [LM Studio](https://lmstudio.ai/) with a running local model
+
+---
+
+## Setup
+
+```bash
+# 1. Clone the repository
+git clone <repo-url>
+cd tequipy
+
+# 2. Install the package and all dependencies
+pip install -e ".[dev]"
+
+# 3. Start LM Studio and load a model
+#    Download and run LM Studio: https://lmstudio.ai/
+#    Load the model: qwen/qwen3-6-35b-a3b  (or any OpenAI-compatible model)
+#    Start the local server on http://localhost:1234
+
+# 4. Configure environment variables
+cp .env.example .env
+# Optionally edit .env to change the model or base URL
+```
+
+The `.env` file supports the following variables:
+
+| Variable               | Default                        | Description                              |
+|------------------------|--------------------------------|------------------------------------------|
+| `LM_STUDIO_BASE_URL`   | `http://localhost:1234/v1`     | LM Studio OpenAI-compatible API base URL |
+| `LM_STUDIO_MODEL`      | `qwen/qwen3-6-35b-a3b`         | Model identifier as shown in LM Studio   |
+| `MAX_STEPS`            | `10`                           | Maximum ReAct loop iterations per prompt |
+| `DATA_DIR`             | `./data`                       | Directory for JSON seed/state files      |
+| `LOG_LEVEL`            | `INFO`                         | Python logging level                     |
+
+---
+
+## Running the Agent
+
+```bash
+python agent.py
+```
+
+This starts an interactive REPL. Type a natural-language request and the agent will reason through it, call the appropriate tools, and return a response. Type `exit` or `quit` to stop.
+
+---
+
+## Running Tests
+
+```bash
+# Run all tests with coverage report
+pytest
+
+# Explicit coverage flag (also set in pyproject.toml by default)
+pytest --cov=src
+
+# Run only unit tests
+pytest tests/unit/
+
+# Run only integration scenario tests
+pytest tests/integration/
+```
+
+Tests do not require LM Studio to be running. The integration suite uses a `MockLLMClient` that replays scripted `LLMResponse` objects without making any real API calls.
+
+---
+
+## Architecture
+
+```
+┌─────────────────────────────────────────────────┐
+│                   agent.py                      │
+│              (CLI entry point)                  │
+└──────────────────────┬──────────────────────────┘
+                       │
+          ┌────────────▼────────────┐
+          │     src/cli/interface   │
+          │    (Rich REPL / I/O)    │
+          └────────────┬────────────┘
+                       │
+          ┌────────────▼────────────┐
+          │    src/agent/loop.py    │
+          │   (ReAct AgentLoop)     │
+          │  Reason → Act → Observe │
+          └──────┬──────────┬───────┘
+                 │          │
+   ┌─────────────▼──┐  ┌───▼──────────────────┐
+   │ src/llm/client │  │  src/tools/registry  │
+   │ AsyncLMStudio  │  │  (ToolRegistry)       │
+   │ Client (retry) │  │  execute_all()        │
+   └─────────────┬──┘  └──┬───────────────────┘
+                 │         │
+        LM Studio          │ dispatches to
+        (OpenAI API)       │
+                     ┌─────▼──────────────────────────┐
+                     │        Tool Handlers            │
+                     │  slack_tools  calendar_tools    │
+                     │  jira_tools   gmail_tools       │
+                     └─────┬──────────────────────────┘
+                           │ calls
+                     ┌─────▼──────────────────────────┐
+                     │        Mock Backends            │
+                     │  MockSlack  MockCalendar        │
+                     │  MockJira   MockGmail           │
+                     │  (stateful, JSON-persisted)     │
+                     └─────┬──────────────────────────┘
+                           │ reads/writes
+                     ┌─────▼──────────────────────────┐
+                     │        data/*.json              │
+                     │  seed_slack.json                │
+                     │  seed_calendar.json             │
+                     │  seed_jira.json                 │
+                     │  seed_gmail.json                │
+                     └────────────────────────────────┘
+```
+
+**Layer responsibilities:**
+
+- **CLI** (`src/cli/interface.py`): Rich-powered REPL, handles user input/output formatting.
+- **AgentLoop** (`src/agent/loop.py`): Implements the ReAct loop — sends prompts to the LLM, extracts tool calls from the normalised `LLMResponse`, executes them concurrently via `asyncio.gather`, feeds results back, and repeats until `end_turn`.
+- **LLM Client** (`src/llm/client.py`): Async wrapper over `openai.AsyncOpenAI` pointed at LM Studio's local server. Normalises OpenAI wire format to `LLMResponse`, with one retry and 2-second backoff on rate-limit or timeout errors.
+- **ToolRegistry** (`src/tools/registry.py`): Maps tool names to `ToolDefinition` schemas and async handler functions. `execute_all()` runs multiple tool calls concurrently.
+- **Mock Backends** (`src/mocks/`): Stateful Python classes backed by `JSONStore`. Support error injection via environment variables.
+- **Config** (`src/config.py`): `pydantic-settings` `Settings` class; loads from `.env` automatically.
+
+---
+
+## Tool Inventory
+
+### Slack (3 tools)
+
+| Tool                   | Description                              |
+|------------------------|------------------------------------------|
+| `slack_send_message`   | Send a message to a Slack channel        |
+| `slack_list_channels`  | List all available Slack channels        |
+| `slack_search_messages`| Search messages by keyword               |
+
+### Google Calendar (3 tools)
+
+| Tool                      | Description                                          |
+|---------------------------|------------------------------------------------------|
+| `calendar_list_events`    | List events, optionally filtered by time range       |
+| `calendar_create_event`   | Create a new calendar event with attendees           |
+| `calendar_find_free_slot` | Find first free slot of a given duration             |
+
+### Jira (5 tools)
+
+| Tool                 | Description                                    |
+|----------------------|------------------------------------------------|
+| `jira_create_issue`  | Create a new Jira issue with priority/labels   |
+| `jira_get_issue`     | Get details of a specific issue by ID          |
+| `jira_assign_issue`  | Assign an issue to a user                      |
+| `jira_update_status` | Transition an issue to a new status            |
+| `jira_list_issues`   | List issues with optional filters              |
+
+### Gmail (4 tools)
+
+| Tool                  | Description                                    |
+|-----------------------|------------------------------------------------|
+| `gmail_send_email`    | Send an email to one or more recipients        |
+| `gmail_list_inbox`    | List emails in the inbox (with label filter)   |
+| `gmail_search_threads`| Search threads by keyword in subject or body   |
+| `gmail_get_thread`    | Get all messages in a thread by ID             |
+
+### Utility (1 tool)
+
+| Tool               | Description                         |
+|--------------------|-------------------------------------|
+| `get_current_date` | Get the current local date and time |
+
+**Total: 16 tools across 5 categories.**
+
+---
+
+## Demo Scenarios
+
+### Scenario A — Simple single-tool action
+
+Send a Slack message to a channel.
+
+```
+You: Send a message to #engineering: Deployment of v2.4.1 completed successfully.
+```
+
+The agent calls `slack_send_message` once and confirms delivery.
+
+---
+
+### Scenario B — Multi-step cross-service workflow
+
+Create a Jira ticket, assign it, and notify a Slack channel — demonstrating concurrent tool calls.
+
+```
+You: Create a Jira ticket for the login bug, assign it to alice, then notify #backend-team on Slack.
+```
+
+The agent:
+1. Calls `jira_create_issue` to create the ticket.
+2. Concurrently calls `jira_assign_issue` and `slack_send_message` in a single step.
+3. Confirms all three actions.
+
+---
+
+### Scenario C — Search and aggregation
+
+Query calendar state and compute a free slot.
+
+```
+You: Show me all my calendar events this week and find a free 2-hour slot for a meeting.
+```
+
+The agent:
+1. Calls `calendar_list_events` with the current week's range.
+2. Calls `calendar_find_free_slot` for a 120-minute window.
+3. Reports the events and the available slot.
+
+---
+
+### Scenario D — Ambiguous prompt / clarification
+
+Demonstrate that the agent asks for clarification rather than guessing.
+
+```
+You: Send an update.
+```
+
+The agent responds with a clarifying question (e.g., "Where should the update be sent — Slack, email? What should it say?") without calling any tools.
+
+---
+
+## Error Injection for Mock Testing
+
+The mock backends support simulated API errors via the `MOCK_ERROR_MODE` environment variable. Set it before running the agent or tests:
+
+```bash
+# Simulate a rate-limit response (HTTP 429)
+MOCK_ERROR_MODE=rate_limit python agent.py
+
+# Simulate a timeout (HTTP 408)
+MOCK_ERROR_MODE=timeout python agent.py
+
+# Simulate an internal server error (HTTP 500)
+MOCK_ERROR_MODE=server_error python agent.py
+```
+
+When error injection is active, all mock tool calls raise a `MockError`, which the tool registry catches and returns as a `ToolResult` with `is_error=True`. The LLM sees the error message in the tool result and can decide how to respond.

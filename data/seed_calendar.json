@@ -1,0 +1,29 @@
+{
+  "events": [
+    {
+      "id": "EVT001",
+      "title": "Sprint Planning",
+      "start": "2026-05-05T09:00:00",
+      "end": "2026-05-05T10:00:00",
+      "attendees": ["alice@example.com", "bob@example.com"],
+      "description": "Q2 Sprint 3 planning session"
+    },
+    {
+      "id": "EVT002",
+      "title": "1:1 with Manager",
+      "start": "2026-05-06T14:00:00",
+      "end": "2026-05-06T14:30:00",
+      "attendees": ["alice@example.com"],
+      "description": "Weekly 1:1 check-in"
+    },
+    {
+      "id": "EVT003",
+      "title": "Team Lunch",
+      "start": "2026-05-07T12:00:00",
+      "end": "2026-05-07T13:00:00",
+      "attendees": ["alice@example.com", "bob@example.com", "charlie@example.com"],
+      "description": "Monthly team lunch"
+    }
+  ],
+  "next_id": 4
+}

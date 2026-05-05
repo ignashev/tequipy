@@ -1,0 +1,33 @@
+
+{
+  "issues": [
+    {
+      "id": "PROJ-1",
+      "title": "Set up CI/CD pipeline",
+      "description": "Configure GitHub Actions for automated testing and deployment",
+      "status": "In Progress",
+      "assignee": "bob",
+      "reporter": "alice",
+      "priority": "High",
+      "created": "2026-05-01T10:00:00",
+      "updated": "2026-05-03T15:00:00",
+      "labels": ["infrastructure", "devops"]
+    },
+    {
+      "id": "PROJ-2",
+      "title": "Fix user authentication timeout",
+      "description": "Users get logged out too quickly. Extend session to 8 hours.",
+      "status": "Open",
+      "assignee": null,
+      "reporter": "charlie",
+      "priority": "Medium",
+      "created": "2026-05-02T09:00:00",
+      "updated": "2026-05-02T09:00:00",
+      "labels": ["bug", "auth"]
+    }
+  ],
+  "projects": [{"key": "PROJ", "name": "Main Project"}],
+  "next_id": 3,
+  "valid_statuses": ["Open", "In Progress", "In Review", "Done", "Closed"],
+  "valid_priorities": ["Low", "Medium", "High", "Critical"]
+}
