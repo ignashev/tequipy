@@ -14,6 +14,7 @@ from tests.conftest import (
 )
 from src.agent.loop import AgentLoop
 from src.mocks.calendar_mock import MockCalendar
+from src.mocks.gmail_mock import MockGmail
 from src.mocks.slack_mock import MockSlack
 from src.mocks.jira_mock import MockJira
 
@@ -42,8 +43,7 @@ async def test_scenario_a_send_slack_message(
         ),
     ]
     llm = MockLLMClient(responses)
-    agent = AgentLoop(llm=llm, registry=registry, max_steps=10)  # type: ignore[arg-type]
-
+    agent = AgentLoop(llm=llm, registry=registry, max_steps=10)
     result = await agent.run(
         "Send a message to #engineering: Deployment of v2.4.1 completed successfully."
     )
@@ -84,8 +84,7 @@ async def test_scenario_b_multi_step(
         make_text_response("Created PROJ-3, assigned to alice, notified #backend-team."),
     ]
     llm = MockLLMClient(responses)
-    agent = AgentLoop(llm=llm, registry=registry, max_steps=10)  # type: ignore[arg-type]
-
+    agent = AgentLoop(llm=llm, registry=registry, max_steps=10)
     result = await agent.run(
         "Create a Jira ticket for the login bug, assign it to alice, then notify #backend-team on Slack."
     )
@@ -142,8 +141,7 @@ async def test_scenario_c_calendar(registry: Any, mock_calendar: MockCalendar) -
         ),
     ]
     llm = MockLLMClient(responses)
-    agent = AgentLoop(llm=llm, registry=registry, max_steps=10)  # type: ignore[arg-type]
-
+    agent = AgentLoop(llm=llm, registry=registry, max_steps=10)
     result = await agent.run(
         "Show me all my calendar events this week and find a free 2-hour slot for a meeting."
     )
@@ -183,8 +181,7 @@ async def test_scenario_d_ambiguous_prompt(
     clarification = "Could you please clarify: where should the update be sent (Slack channel, email)? What should the message say?"
     responses = [make_text_response(clarification)]
     llm = MockLLMClient(responses)
-    agent = AgentLoop(llm=llm, registry=registry, max_steps=10)  # type: ignore[arg-type]
-
+    agent = AgentLoop(llm=llm, registry=registry, max_steps=10)
     # Snapshot state before
     slack_before = len(mock_slack._store.get("messages", []))
     jira_before = mock_jira.list_issues()["total"]
@@ -198,3 +195,102 @@ async def test_scenario_d_ambiguous_prompt(
     # Agent asked for clarification
     assert len(result) > 0
     assert any(kw in result.lower() for kw in ("?", "clarif", "where", "what", "which", "channel"))
+
+
+# ------------------------------------------------------------------ #
+# Scenario E — Gmail: send email with string recipient                #
+# ------------------------------------------------------------------ #
+
+@pytest.mark.asyncio
+async def test_scenario_e_send_email_string_recipient(
+    registry: Any,
+    mock_gmail: MockGmail,
+) -> None:
+    """Scenario E: Send email with `to` as a plain string — exercises str→list branch."""
+    responses = [
+        make_tool_response(
+            "tu1",
+            "gmail_send_email",
+            {
+                "to": "alice@example.com",
+                "subject": "Deployment complete",
+                "body": "v2.5.0 is live.",
+            },
+        ),
+        make_text_response("Sent email to alice@example.com."),
+    ]
+    llm = MockLLMClient(responses)
+    agent = AgentLoop(llm=llm, registry=registry, max_steps=10)
+    result = await agent.run("Email alice@example.com that deployment v2.5.0 is live.")
+
+    # Email landed in sent folder
+    sent = mock_gmail._store.get("sent", [])
+    assert any(
+        "alice@example.com" in m.get("to", []) and "Deployment complete" in m.get("subject", "")
+        for m in sent
+    ), "Sent email not found in mock store"
+    assert "alice" in result.lower() or "sent" in result.lower()
+
+
+# ------------------------------------------------------------------ #
+# Scenario F — Gmail: search threads                                  #
+# ------------------------------------------------------------------ #
+
+@pytest.mark.asyncio
+async def test_scenario_f_search_gmail_threads(
+    registry: Any,
+    mock_gmail: MockGmail,
+) -> None:
+    """Scenario F: Search Gmail threads for a keyword present in seed data."""
+    responses = [
+        make_tool_response(
+            "tu1",
+            "gmail_search_threads",
+            {"query": "sprint review"},
+        ),
+        make_text_response("Found 1 thread about sprint review."),
+    ]
+    llm = MockLLMClient(responses)
+    agent = AgentLoop(llm=llm, registry=registry, max_steps=10)
+    result = await agent.run("Search my Gmail for emails about sprint review.")
+
+    # Seed data has MSG001 with subject "Meeting notes from sprint review"
+    threads = mock_gmail.search_threads("sprint review")
+    assert threads["ok"] is True
+    assert threads["total"] >= 1
+
+    assert len(result) > 0
+
+
+# ------------------------------------------------------------------ #
+# Scenario G — Gmail: list inbox then get thread                      #
+# ------------------------------------------------------------------ #
+
+@pytest.mark.asyncio
+async def test_scenario_g_list_inbox_and_get_thread(
+    registry: Any,
+    mock_gmail: MockGmail,
+) -> None:
+    """Scenario G: List inbox then retrieve a specific thread."""
+    responses = [
+        make_multi_tool_response([
+            ("tu1", "gmail_list_inbox", {}),
+            ("tu2", "gmail_get_thread", {"thread_id": "THR001"}),
+        ]),
+        make_text_response("Inbox has messages. Thread THR001 has 2 messages."),
+    ]
+    llm = MockLLMClient(responses)
+    agent = AgentLoop(llm=llm, registry=registry, max_steps=10)
+    result = await agent.run("List my inbox and show me thread THR001.")
+
+    # Inbox has seed emails with label 'inbox'
+    inbox = mock_gmail.list_inbox()
+    assert inbox["ok"] is True
+    assert inbox["total"] >= 1
+
+    # Thread THR001 has 2 messages in seed data (MSG001 + MSG003)
+    thread = mock_gmail.get_thread("THR001")
+    assert thread["ok"] is True
+    assert thread["count"] >= 2
+
+    assert len(result) > 0

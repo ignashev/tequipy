@@ -30,6 +30,7 @@ class Settings(BaseSettings):
     max_steps: int = Field(default=10, alias="MAX_STEPS")
     data_dir: str = Field(default="./data", alias="DATA_DIR")
     log_level: str = Field(default="INFO", alias="LOG_LEVEL")
+    log_file: str = Field(default="", alias="LOG_FILE")
 
     model_config = {"env_file": ".env", "populate_by_name": True}
 

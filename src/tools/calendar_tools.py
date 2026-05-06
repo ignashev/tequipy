@@ -4,12 +4,12 @@ from __future__ import annotations
 
 from typing import Any
 
-from src.mocks.calendar_mock import MockCalendar
+from src.mocks.base import CalendarService
 from src.tools.registry import ToolRegistry
 from src.types import ToolDefinition
 
 
-def register_calendar_tools(registry: ToolRegistry, calendar: MockCalendar) -> None:
+def register_calendar_tools(registry: ToolRegistry, calendar: CalendarService) -> None:
     """Register all Calendar tools into the registry."""
 
     # list_events

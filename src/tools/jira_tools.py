@@ -4,12 +4,12 @@ from __future__ import annotations
 
 from typing import Any
 
-from src.mocks.jira_mock import MockJira
+from src.mocks.base import JiraService
 from src.tools.registry import ToolRegistry
 from src.types import ToolDefinition
 
 
-def register_jira_tools(registry: ToolRegistry, jira: MockJira) -> None:
+def register_jira_tools(registry: ToolRegistry, jira: JiraService) -> None:
     """Register all Jira tools into the registry."""
 
     # create_issue

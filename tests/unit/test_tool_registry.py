@@ -95,3 +95,23 @@ def test_tool_definition_to_claude_tool() -> None:
     assert claude["name"] == "my_tool"
     assert claude["description"] == "desc"
     assert "input_schema" in claude
+
+
+def test_tool_definition_to_openai_tool() -> None:
+    td = ToolDefinition(
+        name="my_tool",
+        description="desc",
+        input_schema={"type": "object", "properties": {}},
+    )
+    openai = td.to_openai_tool()
+    assert openai["type"] == "function"
+    assert openai["function"]["name"] == "my_tool"
+    assert openai["function"]["description"] == "desc"
+    assert "parameters" in openai["function"]
+
+
+def test_get_settings_returns_settings() -> None:
+    from src.config import Settings, get_settings
+    s = get_settings()
+    assert isinstance(s, Settings)
+    assert s.max_steps > 0

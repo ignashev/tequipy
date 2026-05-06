@@ -93,3 +93,15 @@ def test_list_inbox_label_sent(mock_gmail: MockGmail) -> None:
     assert result["ok"] is True
     assert result["total"] >= 1
     assert all("sent" in m["labels"] for m in result["messages"])
+
+
+def test_send_email_empty_recipients(mock_gmail: MockGmail) -> None:
+    with pytest.raises(MockError) as exc_info:
+        mock_gmail.send_email(to=[], subject="Subject", body="Body")
+    assert exc_info.value.code == "invalid_request"
+
+
+def test_list_inbox_invalid_max_results(mock_gmail: MockGmail) -> None:
+    with pytest.raises(MockError) as exc_info:
+        mock_gmail.list_inbox(max_results=0)
+    assert exc_info.value.code == "invalid_request"

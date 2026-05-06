@@ -21,7 +21,7 @@ class AsyncOpenAICompatibleClient:
         kwargs: dict[str, Any] = {"api_key": api_key}
         if base_url is not None:
             kwargs["base_url"] = base_url
-        self._client = openai.AsyncOpenAI(**kwargs)
+        self._client = openai.AsyncOpenAI(**kwargs, timeout=30.0)
         self._model = model
 
     async def complete(
@@ -33,7 +33,7 @@ class AsyncOpenAICompatibleClient:
     ) -> LLMResponse:
         """Send messages and return a normalised LLMResponse.
 
-        Retries once on rate limit or timeout errors with 2-second backoff.
+        Retries up to 2 times with exponential backoff (2 s, 4 s).
         """
         openai_tools = [t.to_openai_tool() for t in tools]
 
@@ -55,7 +55,7 @@ class AsyncOpenAICompatibleClient:
             extra={"model": self._model, "message_count": len(full_messages), "tool_count": len(tools)},
         )
 
-        for attempt in range(2):
+        for attempt in range(3):
             try:
                 response = await self._client.chat.completions.create(**kwargs)
                 msg = response.choices[0].message
@@ -92,7 +92,7 @@ class AsyncOpenAICompatibleClient:
                                     "arguments": tc.function.arguments,
                                 },
                             }
-                            for tc in msg.tool_calls  # type: ignore[union-attr]
+                            for tc in msg.tool_calls
                         ],
                     }
                 else:
@@ -110,18 +110,18 @@ class AsyncOpenAICompatibleClient:
                 )
 
             except openai.RateLimitError:
-                if attempt == 0:
-                    logger.warning("Rate limited, retrying in 2s...")
-                    await asyncio.sleep(2)
+                if attempt < 2:
+                    logger.warning("Rate limited, retrying...")
+                    await asyncio.sleep(2 * (attempt + 1))
                 else:
-                    logger.error("Rate limit exceeded after retry.")
+                    logger.error("Rate limit exceeded after retries.")
                     raise
             except openai.APITimeoutError:
-                if attempt == 0:
-                    logger.warning("API timeout, retrying in 2s...")
-                    await asyncio.sleep(2)
+                if attempt < 2:
+                    logger.warning("API timeout, retrying...")
+                    await asyncio.sleep(2 * (attempt + 1))
                 else:
-                    logger.error("API timeout after retry.")
+                    logger.error("API timeout after retries.")
                     raise
             except openai.APIError as exc:
                 logger.error(f"API error: {exc}")
@@ -143,7 +143,7 @@ class AsyncAnthropicClient:
 
     def __init__(self, api_key: str, model: str) -> None:
         import anthropic
-        self._client = anthropic.AsyncAnthropic(api_key=api_key)
+        self._client = anthropic.AsyncAnthropic(api_key=api_key, timeout=30.0)
         self._model = model
 
     def _transform_messages(
@@ -225,16 +225,26 @@ class AsyncAnthropicClient:
             extra={"model": self._model, "message_count": len(anthropic_messages), "tool_count": len(tools)},
         )
 
-        try:
-            response = await self._client.messages.create(**kwargs)
-        except anthropic.RateLimitError:
-            logger.warning("Rate limited by Anthropic, retrying in 2s...")
-            await asyncio.sleep(2)
-            response = await self._client.messages.create(**kwargs)
-        except anthropic.APITimeoutError:
-            logger.warning("Anthropic API timeout, retrying in 2s...")
-            await asyncio.sleep(2)
-            response = await self._client.messages.create(**kwargs)
+        for attempt in range(3):
+            try:
+                response = await self._client.messages.create(**kwargs)
+                break
+            except anthropic.RateLimitError:
+                if attempt < 2:
+                    logger.warning("Rate limited by Anthropic, retrying...")
+                    await asyncio.sleep(2 * (attempt + 1))
+                else:
+                    logger.error("Rate limit exceeded after retries.")
+                    raise
+            except anthropic.APITimeoutError:
+                if attempt < 2:
+                    logger.warning("Anthropic API timeout, retrying...")
+                    await asyncio.sleep(2 * (attempt + 1))
+                else:
+                    logger.error("API timeout after retries.")
+                    raise
+        else:
+            raise RuntimeError("Unexpected exit from retry loop")
 
         stop_reason = "tool_use" if response.stop_reason == "tool_use" else "end_turn"
 

@@ -11,10 +11,12 @@ from unittest.mock import AsyncMock, MagicMock
 import pytest
 
 from src.mocks.calendar_mock import MockCalendar
+from src.mocks.figma_mock import MockFigma
 from src.mocks.gmail_mock import MockGmail
 from src.mocks.jira_mock import MockJira
 from src.mocks.slack_mock import MockSlack
 from src.tools.calendar_tools import register_calendar_tools
+from src.tools.figma_tools import register_figma_tools
 from src.tools.gmail_tools import register_gmail_tools
 from src.tools.jira_tools import register_jira_tools
 from src.tools.registry import ToolRegistry
@@ -125,11 +127,17 @@ def mock_gmail(tmp_data_dir: str) -> MockGmail:
 
 
 @pytest.fixture
+def mock_figma(tmp_data_dir: str) -> MockFigma:
+    return MockFigma(tmp_data_dir)
+
+
+@pytest.fixture
 def registry(
     mock_slack: MockSlack,
     mock_calendar: MockCalendar,
     mock_jira: MockJira,
     mock_gmail: MockGmail,
+    mock_figma: MockFigma,
 ) -> ToolRegistry:
     """Fully wired registry with all mocks."""
     reg = ToolRegistry()
@@ -137,4 +145,5 @@ def registry(
     register_calendar_tools(reg, mock_calendar)
     register_jira_tools(reg, mock_jira)
     register_gmail_tools(reg, mock_gmail)
+    register_figma_tools(reg, mock_figma)
     return reg

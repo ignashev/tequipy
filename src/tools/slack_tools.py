@@ -5,12 +5,12 @@ from __future__ import annotations
 import json
 from typing import Any
 
-from src.mocks.slack_mock import MockSlack
+from src.mocks.base import SlackService
 from src.tools.registry import ToolRegistry
 from src.types import ToolDefinition
 
 
-def register_slack_tools(registry: ToolRegistry, slack: MockSlack) -> None:
+def register_slack_tools(registry: ToolRegistry, slack: SlackService) -> None:
     """Register all Slack tools into the registry."""
 
     # send_message

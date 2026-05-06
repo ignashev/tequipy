@@ -1,0 +1,31 @@
+{
+  "files": {
+    "FIG001": {
+      "id": "FIG001",
+      "name": "Design System v2",
+      "last_modified": "2026-05-04T10:00:00",
+      "thumbnail_url": "https://figma.com/thumbnails/FIG001",
+      "version": "42"
+    },
+    "FIG002": {
+      "id": "FIG002",
+      "name": "Mobile App Mockups",
+      "last_modified": "2026-05-03T15:30:00",
+      "thumbnail_url": "https://figma.com/thumbnails/FIG002",
+      "version": "7"
+    }
+  },
+  "comments": {
+    "FIG001": [
+      {
+        "id": "CMT001",
+        "file_id": "FIG001",
+        "user": "alice",
+        "message": "The button colours look great!",
+        "created_at": "2026-05-04T12:00:00"
+      }
+    ],
+    "FIG002": []
+  },
+  "next_comment_id": 2
+}

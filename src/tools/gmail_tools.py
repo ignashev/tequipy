@@ -4,12 +4,12 @@ from __future__ import annotations
 
 from typing import Any
 
-from src.mocks.gmail_mock import MockGmail
+from src.mocks.base import GmailService
 from src.tools.registry import ToolRegistry
 from src.types import ToolDefinition
 
 
-def register_gmail_tools(registry: ToolRegistry, gmail: MockGmail) -> None:
+def register_gmail_tools(registry: ToolRegistry, gmail: GmailService) -> None:
     """Register all Gmail tools into the registry."""
 
     # send_email

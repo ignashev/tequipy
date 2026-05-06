@@ -87,6 +87,50 @@ def test_error_injection_rate_limit(mock_slack: MockSlack, monkeypatch: pytest.M
     assert exc_info.value.status == 429
 
 
+def test_error_injection_timeout(mock_slack: MockSlack, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("MOCK_ERROR_MODE", "timeout")
+    with pytest.raises(MockError) as exc_info:
+        mock_slack.list_channels()
+    assert exc_info.value.status == 408
+    assert exc_info.value.code == "timeout"
+
+
+def test_error_injection_server_error(mock_slack: MockSlack, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("MOCK_ERROR_MODE", "server_error")
+    with pytest.raises(MockError) as exc_info:
+        mock_slack.list_channels()
+    assert exc_info.value.status == 500
+    assert exc_info.value.code == "internal_error"
+
+
+# ------------------------------------------------------------------ #
+# Via-registry tests (exercise tool handler bodies)                   #
+# ------------------------------------------------------------------ #
+
+@pytest.mark.asyncio
+async def test_slack_send_message_via_registry(registry: ToolRegistry) -> None:
+    call = ToolCall(id="tc_send", name="slack_send_message", input={"channel": "#general", "text": "Hello registry!"})
+    result = await registry.execute(call)
+    assert not result.is_error
+    assert "ok" in result.content
+
+
+@pytest.mark.asyncio
+async def test_slack_list_channels_via_registry(registry: ToolRegistry) -> None:
+    call = ToolCall(id="tc_list", name="slack_list_channels", input={})
+    result = await registry.execute(call)
+    assert not result.is_error
+    assert "general" in result.content
+
+
+@pytest.mark.asyncio
+async def test_slack_search_messages_via_registry(registry: ToolRegistry) -> None:
+    call = ToolCall(id="tc_search", name="slack_search_messages", input={"query": "sprint"})
+    result = await registry.execute(call)
+    assert not result.is_error
+    assert "sprint" in result.content.lower()
+
+
 @pytest.mark.asyncio
 async def test_get_user_via_tool(registry: ToolRegistry) -> None:
     call = ToolCall(id="tc_get_user", name="slack_get_user", input={"username": "alice"})

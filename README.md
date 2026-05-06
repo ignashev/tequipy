@@ -1,6 +1,6 @@
 # Tequipy AI Agent
 
-Tequipy is a workplace AI assistant built on a custom ReAct (Reason + Act) loop backed by a local LLM served by **LM Studio** (OpenAI-compatible API). It integrates four mock workplace services — Slack, Google Calendar, Jira, and Gmail — exposing 16 tools the model can call to complete natural-language tasks. All service backends are stateful Python mock classes with JSON file persistence, so no external API keys or network connectivity are required beyond a locally running LM Studio instance.
+Tequipy is a workplace AI assistant built on a custom ReAct (Reason + Act) loop backed by a local LLM served by **LM Studio** (OpenAI-compatible API). It integrates five mock workplace services — Slack, Google Calendar, Jira, Gmail, and Figma — exposing 19 tools the model can call to complete natural-language tasks. All service backends are stateful Python mock classes with JSON file persistence, so no external API keys or network connectivity are required beyond a locally running LM Studio instance.
 
 ---
 
@@ -163,13 +163,14 @@ Tests do not require LM Studio to be running. The integration suite uses a `Mock
                      │        Tool Handlers            │
                      │  slack_tools  calendar_tools    │
                      │  jira_tools   gmail_tools       │
+                     │  figma_tools                    │
                      └─────┬──────────────────────────┘
                            │ calls
                      ┌─────▼──────────────────────────┐
                      │        Mock Backends            │
                      │  MockSlack  MockCalendar        │
                      │  MockJira   MockGmail           │
-                     │  (stateful, JSON-persisted)     │
+                     │  MockFigma  (stateful, JSON)    │
                      └─────┬──────────────────────────┘
                            │ reads/writes
                      ┌─────▼──────────────────────────┐
@@ -185,7 +186,7 @@ Tests do not require LM Studio to be running. The integration suite uses a `Mock
 
 - **CLI** (`src/cli/interface.py`): Rich-powered REPL, handles user input/output formatting.
 - **AgentLoop** (`src/agent/loop.py`): Implements the ReAct loop — sends prompts to the LLM, extracts tool calls from the normalised `LLMResponse`, executes them concurrently via `asyncio.gather`, feeds results back, and repeats until `end_turn`.
-- **LLM Client** (`src/llm/client.py`): Async wrapper over `openai.AsyncOpenAI` pointed at LM Studio's local server. Normalises OpenAI wire format to `LLMResponse`, with one retry and 2-second backoff on rate-limit or timeout errors.
+- **LLM Client** (`src/llm/client.py`): Async wrapper over `openai.AsyncOpenAI` pointed at LM Studio's local server. Normalises OpenAI wire format to `LLMResponse`, with up to 2 retries and exponential backoff (2 s, 4 s) on rate-limit or timeout errors.
 - **ToolRegistry** (`src/tools/registry.py`): Maps tool names to `ToolDefinition` schemas and async handler functions. `execute_all()` runs multiple tool calls concurrently.
 - **Mock Backends** (`src/mocks/`): Stateful Python classes backed by `JSONStore`. Support error injection via environment variables.
 - **Config** (`src/config.py`): `pydantic-settings` `Settings` class; loads from `.env` automatically.
@@ -229,13 +230,21 @@ Tests do not require LM Studio to be running. The integration suite uses a `Mock
 | `gmail_search_threads`| Search threads by keyword in subject or body   |
 | `gmail_get_thread`    | Get all messages in a thread by ID             |
 
+### Figma (3 tools)
+
+| Tool                  | Description                                  |
+|-----------------------|----------------------------------------------|
+| `figma_get_file_info` | Get file metadata (name, version, last edit) |
+| `figma_add_comment`   | Add a comment to a Figma file                |
+| `figma_list_comments` | List all comments on a Figma file            |
+
 ### Utility (1 tool)
 
 | Tool               | Description                         |
 |--------------------|-------------------------------------|
 | `get_current_date` | Get the current local date and time |
 
-**Total: 16 tools across 5 categories.**
+**Total: 19 tools across 6 categories.**
 
 ---
 

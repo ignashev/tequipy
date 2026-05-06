@@ -16,17 +16,46 @@ logger = logging.getLogger(__name__)
 console = Console()
 
 
-def _setup_logging(log_level: str) -> None:
+_LOG_FMT = "%(asctime)s [%(levelname)s] %(name)s: %(message)s"
+_LOG_DATEFMT = "%H:%M:%S"
+
+
+def _setup_logging(log_level: str, log_file: str = "") -> None:
     logging.basicConfig(
         level=getattr(logging, log_level.upper(), logging.INFO),
-        format="%(asctime)s [%(levelname)s] %(name)s: %(message)s",
-        datefmt="%H:%M:%S",
+        format=_LOG_FMT,
+        datefmt=_LOG_DATEFMT,
     )
+    if log_file:
+        handler = logging.FileHandler(log_file)
+        handler.setFormatter(logging.Formatter(_LOG_FMT, datefmt=_LOG_DATEFMT))
+        logging.getLogger().addHandler(handler)
 
 
-async def run_cli(loop: AgentLoop, log_level: str = "INFO") -> None:
+async def run_once(loop: AgentLoop, prompt: str, log_level: str = "INFO", log_file: str = "") -> str:
+    """Run a single prompt non-interactively and return the response text."""
+    _setup_logging(log_level, log_file)
+    context = AgentContext(
+        system_prompt=(
+            "You are a helpful workplace AI assistant with access to Slack, Google Calendar, "
+            "Jira, Gmail, and Figma tools."
+        )
+    )
+    try:
+        response = await loop.run(prompt, context=context)
+    except Exception as exc:
+        logger.error(f"Agent error: {exc}")
+        console.print(f"[red]Error:[/red] {exc}")
+        raise
+    console.print(
+        Panel(response, title="[bold blue]Agent Response[/bold blue]", border_style="blue")
+    )
+    return response
+
+
+async def run_cli(loop: AgentLoop, log_level: str = "INFO", log_file: str = "") -> None:
     """Run the interactive REPL."""
-    _setup_logging(log_level)
+    _setup_logging(log_level, log_file)
 
     console.print(
         Panel(
@@ -46,7 +75,7 @@ async def run_cli(loop: AgentLoop, log_level: str = "INFO") -> None:
     context = AgentContext(
         system_prompt=(
             "You are a helpful workplace AI assistant with access to Slack, Google Calendar, "
-            "Jira, and Gmail tools."
+            "Jira, Gmail, and Figma tools."
         )
     )
 
