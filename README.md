@@ -44,6 +44,64 @@ The `.env` file supports the following variables:
 
 ---
 
+## Running with LM Studio
+
+### 1. Install and start LM Studio
+
+Download LM Studio from [https://lmstudio.ai/](https://lmstudio.ai/) and install it.
+
+### 2. Download the model
+
+Open LM Studio, go to the **Search** tab and search for:
+
+```
+qwen/qwen3.6-35b-a3b
+```
+
+Download the model (GGUF format recommended; pick a quant that fits your VRAM, e.g. `Q4_K_M`).
+
+### 3. Start the local server
+
+1. Switch to the **Local Server** tab in LM Studio.
+2. Select `qwen/qwen3.6-35b-a3b` from the model dropdown.
+3. Click **Start Server**. It will listen on `http://localhost:1234` by default.
+
+### 4. Configure the agent
+
+Make sure your `.env` file contains:
+
+```env
+LLM_PROVIDER=lmstudio
+LM_STUDIO_BASE_URL=http://localhost:1234/v1
+LM_STUDIO_MODEL=qwen/qwen3.6-35b-a3b
+```
+
+If you copied from `.env.example` this is already the default. Just verify the model string matches exactly what LM Studio shows in its **Model** dropdown (the identifier is case-sensitive).
+
+### 5. Run the agent
+
+```bash
+python agent.py
+```
+
+You should see a prompt like:
+
+```
+Tequipy Agent ready. Type your request (or 'exit' to quit).
+You:
+```
+
+### Troubleshooting
+
+| Problem | Fix |
+|---------|-----|
+| `Connection refused` on port 1234 | LM Studio server is not started — click **Start Server** in the Local Server tab |
+| `model not found` error | The model string in `.env` doesn't match the identifier shown in LM Studio — copy it exactly |
+| Slow first response | Normal — the model is being loaded into memory; subsequent calls are faster |
+| Out of memory / crash | Use a lower quantization (e.g. `Q3_K_M`) or a smaller variant of the model |
+
+---
+
 ## Running the Agent
 
 ```bash
